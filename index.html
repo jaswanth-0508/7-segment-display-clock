@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>7‑Segment Display Clock</title>
+  <style>
+    :root{
+      --bg: #0a0f0d;
+      --seg-off: #022b1f;
+      --seg-on:  #00ffaa;
+      --glow: 0.8;           /* 0..1.2 */
+      --gap: 1.2vmin;        /* space between digits */
+      --thickness: 9;        /* segment thickness in px (scaled) */
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{ height: 100%; }
+    body{
+      margin:0; background: radial-gradient(140vmax 100vmax at 70% 30%, #0f1e18 0%, var(--bg) 50%, #000 100%);
+      color:#dff; font-family: ui-monospace, Menlo, Consolas, monospace;
+      display:grid; place-items:center; overflow:hidden;
+    }
+
+    .clock-wrap{
+      display:grid; gap: 1.25rem; place-items:center;
+    }
+
+    .display{
+      display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+      filter: drop-shadow(0 0 calc(10px * var(--glow)) var(--seg-on));
+      padding: 2vmin 3vmin; border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.2));
+      border: 1px solid rgba(0,255,170,0.15);
+      box-shadow: inset 0 0 50px rgba(0,0,0,0.35);
+    }
+
+    .digit{
+      position: relative; width: 10vmin; height: 18vmin; margin: 0 var(--gap);
+      display:grid; place-items:center;
+      /* helpful min sizes on small phones */
+      min-width: 48px; min-height: 86px;
+    }
+
+    /* Seven segments (a..g) built with rotated rounded rectangles */
+    .seg{
+      position:absolute; background: var(--seg-off); border-radius: 10px; opacity: 0.25;
+      transition: background .15s linear, opacity .15s linear, filter .15s linear;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.35) inset;
+    }
+    .on{ background: var(--seg-on); opacity: 1; filter: drop-shadow(0 0 6px var(--seg-on)); }
+
+    /* Horizontal segments */
+    .a, .d, .g{ height: calc(var(--thickness) * 1px); width: 70%; left: 15%; }
+    .a{ top: 6%; }
+    .g{ top: 50%; transform: translateY(-50%); }
+    .d{ bottom: 6%; }
+
+    /* Vertical segments */
+    .b, .c, .e, .f{ width: calc(var(--thickness) * 1px); height: 40%; }
+    .b{ top: 8%; right: 8%; border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
+    .c{ bottom: 8%; right: 8%; border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
+    .e{ bottom: 8%; left: 8%; border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+    .f{ top: 8%; left: 8%; border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+
+    /* Colon */
+    .colon{ width: 2vmin; min-width: 12px; height: 18vmin; position: relative; margin: 0 calc(var(--gap) * 0.7); }
+    .dot{ position:absolute; left:50%; transform:translateX(-50%); width: calc(var(--thickness) * 1px); height: calc(var(--thickness) * 1px); border-radius: 50%; background: var(--seg-on); opacity: 0.95; }
+    .dot.top{ top: 32%; }
+    .dot.bottom{ bottom: 32%; }
+    .blink .dot{ animation: blink 1s steps(1,end) infinite; }
+    @keyframes blink{ 0%{opacity:.95} 50%{opacity:.2} 100%{opacity:.95} }
+
+    /* AM/PM + controls */
+    .hud{ display:flex; gap:.75rem; align-items:center; justify-content:center; flex-wrap:wrap; color:#aef9d4; }
+    .pill{ display:inline-flex; gap:.5rem; align-items:center; border:1px solid rgba(0,255,170,.25); padding:.4rem .7rem; border-radius: 999px; background: rgba(0,0,0,.35); }
+    .btn{ appearance:none; border:1px solid rgba(0,255,170,.35); background:#05150f; color:#dff; padding:.35rem .6rem; border-radius:10px; cursor:pointer; font-weight:600; letter-spacing:.02em; }
+    .btn:hover{ filter: brightness(1.12); }
+    .label{ opacity:.85; }
+
+    /* Responsive tweaks */
+    @media (max-width: 520px){
+      :root{ --gap: 0.9vmin; }
+      .digit{ width: 12vmin; height: 22vmin; }
+      .display{ padding: 3vmin; }
+    }
+  </style>
+</head>
+<body>
+  <div class="clock-wrap">
+    <div class="display" id="display">
+      <div class="digit" data-role="h1">
+        <div class="seg a"></div><div class="seg b"></div><div class="seg c"></div><div class="seg d"></div><div class="seg e"></div><div class="seg f"></div><div class="seg g"></div>
+      </div>
+      <div class="digit" data-role="h2">
+        <div class="seg a"></div><div class="seg b"></div><div class="seg c"></div><div class="seg d"></div><div class="seg e"></div><div class="seg f"></div><div class="seg g"></div>
+      </div>
+      <div class="colon blink" id="colon">
+        <div class="dot top"></div>
+        <div class="dot bottom"></div>
+      </div>
+      <div class="digit" data-role="m1">
+        <div class="seg a"></div><div class="seg b"></div><div class="seg c"></div><div class="seg d"></div><div class="seg e"></div><div class="seg f"></div><div class="seg g"></div>
+      </div>
+      <div class="digit" data-role="m2">
+        <div class="seg a"></div><div class="seg b"></div><div class="seg c"></div><div class="seg d"></div><div class="seg e"></div><div class="seg f"></div><div class="seg g"></div>
+      </div>
+      <div class="colon" id="colon-sec">
+        <div class="dot top"></div>
+        <div class="dot bottom"></div>
+      </div>
+      <div class="digit" data-role="s1">
+        <div class="seg a"></div><div class="seg b"></div><div class="seg c"></div><div class="seg d"></div><div class="seg e"></div><div class="seg f"></div><div class="seg g"></div>
+      </div>
+      <div class="digit" data-role="s2">
+        <div class="seg a"></div><div class="seg b"></div><div class="seg c"></div><div class="seg d"></div><div class="seg e"></div><div class="seg f"></div><div class="seg g"></div>
+      </div>
+    </div>
+
+    <div class="hud">
+      <span class="pill"><span class="label">Format</span>
+        <button class="btn" data-format="24">24h</button>
+        <button class="btn" data-format="12">12h</button>
+      </span>
+      <span class="pill"><span class="label">Theme</span>
+        <button class="btn" data-theme="mint">Mint</button>
+        <button class="btn" data-theme="amber">Amber</button>
+        <button class="btn" data-theme="red">Red</button>
+        <button class="btn" data-theme="ice">Ice</button>
+      </span>
+    </div>
+  </div>
+
+  <script>
+    // Map digits to segments (a..g)
+    //    a
+    //  f   b
+    //    g
+    //  e   c
+    //    d
+    const DIGIT_MAP = {
+      0: 'abcef',       // g off
+      1: 'bc',
+      2: 'abdeg',
+      3: 'abcdg',
+      4: 'bcfg',
+      5: 'acdfg',
+      6: 'acdefg',
+      7: 'abc',
+      8: 'abcdefg',
+      9: 'abcdfg'
+    };
+
+    const digits = ['h1','h2','m1','m2','s1','s2'].map(role => document.querySelector(`[data-role="${role}"]`));
+    const colon = document.getElementById('colon');
+
+    let use12h = false;
+
+    function setDigit(el, val){
+      const segs = el.querySelectorAll('.seg');
+      segs.forEach(s => s.classList.remove('on'));
+      const pattern = DIGIT_MAP[val] || '';
+      [...pattern].forEach(letter => el.querySelector('.'+letter)?.classList.add('on'));
+    }
+
+    function pad2(n){ return n < 10 ? '0'+n : ''+n; }
+
+    function tick(){
+      const now = new Date();
+      let h = now.getHours();
+      const m = now.getMinutes();
+      const s = now.getSeconds();
+      if(use12h){ h = h % 12; if(h === 0) h = 12; }
+
+      const HH = pad2(h);
+      const MM = pad2(m);
+      const SS = pad2(s);
+
+      setDigit(digits[0], Number(HH[0]));
+      setDigit(digits[1], Number(HH[1]));
+      setDigit(digits[2], Number(MM[0]));
+      setDigit(digits[3], Number(MM[1]));
+      setDigit(digits[4], Number(SS[0]));
+      setDigit(digits[5], Number(SS[1]));
+
+      // Blink main colon each second (CSS handles animation on .blink)
+      colon.classList.toggle('blink', true);
+    }
+
+    // Theme switching
+    function setTheme(name){
+      if(name==='amber'){ document.documentElement.style.setProperty('--seg-on','#ffbf00'); document.documentElement.style.setProperty('--seg-off','#2a2100'); }
+      else if(name==='red'){ document.documentElement.style.setProperty('--seg-on','#ff2a55'); document.documentElement.style.setProperty('--seg-off','#2a000a'); }
+      else if(name==='ice'){ document.documentElement.style.setProperty('--seg-on','#7fd0ff'); document.documentElement.style.setProperty('--seg-off','#072033'); }
+      else { document.documentElement.style.setProperty('--seg-on','#00ffaa'); document.documentElement.style.setProperty('--seg-off','#022b1f'); }
+    }
+
+    document.querySelectorAll('[data-format]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{ use12h = (btn.dataset.format === '12'); tick(); });
+    });
+    document.querySelectorAll('[data-theme]').forEach(btn=>{
+      btn.addEventListener('click', ()=> setTheme(btn.dataset.theme));
+    });
+
+    // Start
+    setTheme('mint');
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
